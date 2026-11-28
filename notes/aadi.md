@@ -93,3 +93,55 @@ These match the clues found in Data Exploration.
 - Every respondent answers once per sport. If we force each respondent's 3 rows to get 3 *different* sports (choosing the most probable assignment), out-of-fold accuracy goes from **0.897 to 0.968**.
 - This only helps if the TAs' test file also has 3 rows per id. `pred.py` should fall back to normal predictions otherwise.
 - If we use it, the report must describe it, and it must be confirmed on the test rows during the final once-only test.
+
+---
+
+# k-NN baseline: notes for the report (Aadi)
+
+All numbers come from `python tune_knn.py`. Full output: `results/knn_report.txt`.
+Same 738 train + val rows, same `folds.csv`, same `Featurizer` re-fitted per fold. **No test rows used.**
+
+## What we did (Methodology)
+- **Model:** scikit-learn `KNeighborsClassifier`. To classify an answer, it finds the k closest training answers by Euclidean distance on the Featurizer's features and takes a majority vote (each neighbour counts equally).
+- **Search:** k ∈ {1, 3, 5, …, 25}, grid search on the shared grouped 5-fold split, repeated with fold seeds 312 and 313. Odd k avoids some voting ties. (The code would have extended the range if the best k had been 25.)
+- **Check** (`check_knn.py`): a hand-written numpy k-NN gives exactly the same vote shares as sklearn on every row, except where two training answers are at exactly the same distance from the k-th neighbour. That happens because 7 of the 738 answers have an identical twin; the two libraries just pick a different twin. Ties change at most 4 of 738 predictions.
+
+## Results (5-fold CV, mean ± std over folds)
+
+| k | train acc | val acc | val macro-F1 |
+|---|---|---|---|
+| 1 | 0.995 | 0.793 ± 0.021 | 0.791 |
+| 3 | 0.879 | 0.821 ± 0.016 | 0.819 |
+| 5 | 0.877 | 0.844 ± 0.007 | 0.843 |
+| 7 | 0.870 | 0.847 ± 0.008 | 0.845 |
+| 9–17 | 0.857–0.866 | 0.833–0.844 | 0.832–0.842 |
+| **19** | **0.856** | **0.847 ± 0.029** | **0.845** |
+| 21–25 | 0.857–0.858 | 0.836–0.843 | 0.834–0.840 |
+
+**Best: k = 19, CV accuracy 0.847 ± 0.029, macro-F1 0.845** (also best when averaged over the 3 fold seeds, 0.844). See `figures/knn_k.png`.
+
+## What it means
+- **k = 1 overfits:** it gets 99.5% on training (each answer's nearest neighbour is itself) but only 79% on validation. A single neighbour is noisy.
+- **From k = 5 to 25 the curve is flat** (83–85%). All of these are within about one standard deviation of each other, so the exact best k is partly luck: the other fold seeds chose k = 7 and k = 21. We report k = 19 because it's the best on the shared folds and averaged over all three seeds.
+- **k-NN is clearly worse than softmax** (0.847 vs 0.897), even after tuning. The reason:
+  - k-NN treats every feature as equally important when measuring distance.
+  - On average, the 5 numeric columns (ease, the Likert answers, price) make up 44% of the distance between two answers, the 30 yes/no columns 35%, and the 549 word columns only 20%.
+  - But the words carry the strongest clues ("waka", "hot dog", "take me out…").
+  - Softmax *learns* a weight per feature and can lean on those words; k-NN can't.
+- **Soccer is the weak spot again, and worse here:** recall 0.732 vs 0.854 for softmax.
+
+## Mistakes (out-of-fold predictions at k = 19)
+
+| | pred Baseball | pred Basketball | pred Soccer |
+|---|---|---|---|
+| **true Baseball** | 219 | 14 | 13 |
+| **true Basketball** | 15 | 226 | 5 |
+| **true Soccer** | 29 | 37 | 180 |
+
+Per-class F1: Baseball 0.861, Basketball 0.864, **Soccer 0.811**.
+
+## Comparison point
+The course's starter k-NN (`project_baseline.py`) reported about 63% test accuracy using only ease, the Likert questions and seasons, on a different split. Our full feature set lifts k-NN to about 85%. The tuned k-NN is the reference the three main models have to beat.
+
+## Extra (not in proposal)
+Forcing each respondent's 3 rows to get 3 different sports raises k-NN's out-of-fold accuracy from 0.847 to 0.936 (softmax: 0.897 → 0.968).

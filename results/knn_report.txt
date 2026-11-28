@@ -1,0 +1,49 @@
+Train + val rows: 738  (respondents: 246, test rows used: 0)
+
+== Grid search on shared folds (folds.csv) ==
+  fold 0 done (13 settings)
+  fold 1 done (13 settings)
+  fold 2 done (13 settings)
+  fold 3 done (13 settings)
+  fold 4 done (13 settings)
+ k  train_acc  val_acc  val_acc_std  val_macro_f1  val_macro_f1_std
+ 1     0.9946   0.7927       0.0207        0.7910            0.0211
+ 3     0.8791   0.8211       0.0155        0.8194            0.0163
+ 5     0.8767   0.8442       0.0069        0.8427            0.0075
+ 7     0.8703   0.8469       0.0082        0.8453            0.0094
+ 9     0.8659   0.8334       0.0131        0.8318            0.0123
+11     0.8648   0.8347       0.0066        0.8325            0.0053
+13     0.8621   0.8429       0.0180        0.8406            0.0191
+15     0.8611   0.8402       0.0261        0.8380            0.0267
+17     0.8567   0.8442       0.0327        0.8420            0.0333
+19     0.8557   0.8470       0.0292        0.8453            0.0291
+21     0.8567   0.8360       0.0160        0.8337            0.0169
+23     0.8581   0.8374       0.0207        0.8345            0.0218
+25     0.8577   0.8427       0.0183        0.8401            0.0194
+
+Best k: 19  (searched k = 1..25, odd values)
+
+== Repeat with other fold seeds (same grid) ==
+seed 312: best k = 7, val acc 0.843
+seed 313: best k = 21, val acc 0.846
+best k averaged over the 3 seeds: 19 (mean val acc 0.844); k = 19: 0.844
+
+== Out-of-fold diagnostics at k = 19 ==
+OOF accuracy (all 738 rows predicted once): 0.8469
+OOF macro-F1: 0.8452
+
+Confusion matrix:
+                 pred Baseball  pred Basketball  pred Soccer
+true Baseball              219               14           13
+true Basketball             15              226            5
+true Soccer                 29               37          180
+
+Per-class precision / recall / F1:
+            precision  recall     f1
+Baseball        0.833   0.890  0.861
+Basketball      0.816   0.919  0.864
+Soccer          0.909   0.732  0.811
+
+[extra, not in proposal] one-sport-per-row-per-respondent constraint: OOF accuracy 0.9363
+
+Saved results/ and figures/

@@ -41,9 +41,14 @@ For Naive Bayes, `Featurizer().fit(...).blocks` gives each feature type's column
 Then write `notes/<name>.md`: what you tried, the ranges, the best setting, CV accuracy ± std, macro-F1, and anything surprising. See `notes/aadi.md` for an example.
 
 ## Softmax (done)
-- `notes/softmax_plan.md`: the plan; `notes/aadi.md`: results explained for the report
+- `notes/softmax_plan.md`: the plan; `notes/aadi.md`: results explained for the report (softmax + k-NN)
 - `softmax.py`: the model (numpy)
 - `check_softmax_sklearn.py`: checks it against sklearn
 - `check_features.py`: checks the features (TF-IDF vs sklearn, no leakage, no-label CSV, odd answers) and prints the numbers the report needs
 - `tune_softmax.py`: the tuning run → `results/softmax*.csv`, `figures/softmax_*.png`
 - Best: **λ = 0.01, CV accuracy 0.897 ± 0.024, macro-F1 0.897**
+
+## k-NN baseline (done)
+- `tune_knn.py`: k = 1, 3, …, 25 on the shared folds → `results/knn*.csv`, `figures/knn_k.png`
+- `check_knn.py`: sklearn matches a hand-written numpy k-NN (except exact distance ties)
+- Best: **k = 19, CV accuracy 0.847 ± 0.029, macro-F1 0.845**. Notes: second half of `notes/aadi.md`

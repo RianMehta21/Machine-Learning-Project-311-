@@ -22,7 +22,6 @@ import io
 import json
 import os
 from contextlib import redirect_stdout
-from itertools import permutations
 
 import matplotlib
 matplotlib.use("Agg")
@@ -32,8 +31,8 @@ import pandas as pd
 
 import features
 from common import (CLASSES, HERE, accuracy, assign_folds, confusion_matrix,
-                    load_trainval, macro_f1, per_class, predict_labels, run_cv,
-                    summarize)
+                    joint_assignment, load_trainval, macro_f1, per_class,
+                    predict_labels, run_cv, summarize)
 from softmax import LR_CANDIDATES, SoftmaxRegression, one_hot
 
 RESULTS = os.path.join(HERE, "results")
@@ -81,22 +80,6 @@ def summary_table(results):
     s = s.join(extra)
     s.insert(0, "lam", [lam_of(i) for i in s.index])
     return s.sort_values("lam").reset_index(drop=True)
-
-
-def joint_assignment(oof):
-    """Extra (not in proposal): give each respondent's 3 rows 3 different sports,
-    choosing the assignment with the highest total log-probability."""
-    preds = {}
-    for _, g in oof.groupby("id"):
-        if len(g) != 3:
-            for idx, row in g.iterrows():
-                preds[idx] = CLASSES[int(np.argmax(row[CLASSES].to_numpy()))]
-            continue
-        logp = np.log(g[CLASSES].to_numpy(dtype=float) + 1e-12)
-        best = max(permutations(range(3)), key=lambda p: logp[[0, 1, 2], p].sum())
-        for idx, k in zip(g.index, best):
-            preds[idx] = CLASSES[k]
-    return pd.Series(preds).reindex(oof.index).to_numpy()
 
 
 def main():

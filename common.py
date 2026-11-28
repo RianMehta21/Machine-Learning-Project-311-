@@ -12,6 +12,7 @@ Features come from features.Featurizer (fit on training folds only).
 import json
 import os
 import time
+from itertools import permutations
 
 import numpy as np
 import pandas as pd
@@ -150,3 +151,19 @@ def summarize(results):
         "val_macro_f1_std": g["val_macro_f1"].std(ddof=1),
     })
     return out.sort_values("val_acc", ascending=False)
+
+
+def joint_assignment(oof):
+    """Extra (not in proposal): give each respondent's 3 rows 3 different sports,
+    choosing the assignment with the highest total log-probability."""
+    preds = {}
+    for _, g in oof.groupby("id"):
+        if len(g) != 3:
+            for idx, row in g.iterrows():
+                preds[idx] = CLASSES[int(np.argmax(row[CLASSES].to_numpy()))]
+            continue
+        logp = np.log(g[CLASSES].to_numpy(dtype=float) + 1e-12)
+        best = max(permutations(range(3)), key=lambda p: logp[[0, 1, 2], p].sum())
+        for idx, k in zip(g.index, best):
+            preds[idx] = CLASSES[k]
+    return pd.Series(preds).reindex(oof.index).to_numpy()
