@@ -1,0 +1,37 @@
+sport,rank,feature,weight
+Baseball,1,colour=blue,0.6466
+Baseball,2,music=Country,0.6206
+Baseball,3,food:hot,0.4804
+Baseball,4,colour=white,0.4257
+Baseball,5,food:dogs,0.4071
+Baseball,6,song_missing,0.3446
+Baseball,7,song:to,0.3371
+Baseball,8,food:hotdogs,0.3343
+Baseball,9,song:out,0.3094
+Baseball,10,song:take,0.3079
+Baseball,11,song:game,0.2899
+Baseball,12,food:peanuts,0.2843
+Basketball,1,colour=orange,0.9593
+Basketball,2,where=Indoor facility,0.9167
+Basketball,3,seasons=Winter,0.701
+Basketball,4,music=Hip-hop or rap,0.6718
+Basketball,5,colour=brown,0.3837
+Basketball,6,colour=red,0.3507
+Basketball,7,where=At home or nearby,0.3391
+Basketball,8,ease,0.2715
+Basketball,9,injury,0.2244
+Basketball,10,song:see,0.2066
+Basketball,11,song:you,0.1972
+Basketball,12,food:nachos,0.1766
+Soccer,1,song:waka,1.1617
+Soccer,2,music=Latin,0.987
+Soccer,3,colour=green,0.8546
+Soccer,4,food:beer,0.4886
+Soccer,5,song:competition,0.3832
+Soccer,6,music=Electronic or dance,0.3335
+Soccer,7,song:shakira,0.3178
+Soccer,8,song:flag,0.3159
+Soccer,9,feeling:excited,0.2846
+Soccer,10,song:wavin,0.2607
+Soccer,11,colour=other,0.2461
+Soccer,12,song:dai,0.2256
