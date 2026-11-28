@@ -1,0 +1,48 @@
+Train + val rows: 738  (respondents: 246, test rows used: 0)
+
+== Grid search on shared folds (folds.csv) ==
+  fold 0 done (6 settings)
+  fold 1 done (6 settings)
+  fold 2 done (6 settings)
+  fold 3 done (6 settings)
+  fold 4 done (6 settings)
+    lam  train_acc  val_acc  val_acc_std  val_macro_f1  val_macro_f1_std  lr  mean_iter  hit_max_iter
+ 0.0001     0.9885   0.8916       0.0084        0.8917            0.0085 0.5  3000.0000             5
+ 0.0010     0.9817   0.8902       0.0134        0.8901            0.0136 0.5  2283.2000             0
+ 0.0100     0.9400   0.8970       0.0235        0.8968            0.0237 0.5   485.0000             0
+ 0.1000     0.8980   0.8834       0.0116        0.8832            0.0121 0.5   217.6000             0
+ 1.0000     0.8408   0.8279       0.0220        0.8272            0.0219 0.5    56.4000             0
+10.0000     0.8239   0.8076       0.0263        0.8064            0.0269 0.1    47.2000             0
+
+Best lambda: 0.01  (searched 0.0001, 0.001, 0.01, 0.1, 1, 10)
+
+== Repeat with other fold seeds (same grid) ==
+seed 312: best lambda 0.01, val acc 0.0001:0.887, 0.001:0.889, 0.01:0.901, 0.1:0.881, 1:0.832, 10:0.809
+seed 313: best lambda 0.001, val acc 0.0001:0.898, 0.001:0.909, 0.01:0.901, 0.1:0.882, 1:0.827, 10:0.809
+mean val acc over the 3 seeds: 0.0001:0.892, 0.001:0.896, 0.01:0.900, 0.1:0.882, 1:0.829, 10:0.809
+
+== Out-of-fold diagnostics at lambda = 0.01 ==
+OOF accuracy (all 738 rows predicted once): 0.8970
+OOF macro-F1: 0.8968
+
+Confusion matrix:
+                 pred Baseball  pred Basketball  pred Soccer
+true Baseball              224                9           13
+true Basketball              9              228            9
+true Soccer                 19               17          210
+
+Per-class precision / recall / F1:
+            precision  recall     f1
+Baseball        0.889   0.911  0.900
+Basketball      0.898   0.927  0.912
+Soccer          0.905   0.854  0.879
+
+[extra, not in proposal] one-sport-per-row-per-respondent constraint: OOF accuracy 0.9675
+
+Top features per sport (fit on all 738 train+val rows):
+  Baseball: colour=blue, food:dog, food:hot, music=Country, colour=white, song:out, song:take, song:game
+  Basketball: colour=orange, where=Indoor facility, seasons=Winter, music=Hip-hop or rap, colour=brown, where=At home or nearby, colour=red, ease
+  Soccer: song:waka, colour=green, music=Latin, food:beer, song:competition, music=Electronic or dance, song:shakira, feeling:excited
+  (training info: lr 0.5, iterations 468)
+
+Saved results/ and figures/

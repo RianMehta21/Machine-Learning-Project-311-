@@ -1,0 +1,37 @@
+sport,rank,feature,weight
+Baseball,1,colour=blue,0.6328
+Baseball,2,food:dog,0.6059
+Baseball,3,food:hot,0.6025
+Baseball,4,music=Country,0.5918
+Baseball,5,colour=white,0.4533
+Baseball,6,song:out,0.3898
+Baseball,7,song:take,0.3868
+Baseball,8,song:game,0.3556
+Baseball,9,song:ball,0.3452
+Baseball,10,song_missing,0.3231
+Baseball,11,food:peanut,0.2969
+Baseball,12,music=Pop,0.2612
+Basketball,1,colour=orange,1.0646
+Basketball,2,where=Indoor facility,0.8418
+Basketball,3,seasons=Winter,0.6692
+Basketball,4,music=Hip-hop or rap,0.6169
+Basketball,5,colour=brown,0.3517
+Basketball,6,where=At home or nearby,0.3286
+Basketball,7,colour=red,0.3258
+Basketball,8,ease,0.2611
+Basketball,9,colour=other,0.2257
+Basketball,10,injury,0.2018
+Basketball,11,song:you,0.2005
+Basketball,12,song:see,0.2004
+Soccer,1,song:waka,1.1025
+Soccer,2,colour=green,0.9456
+Soccer,3,music=Latin,0.8919
+Soccer,4,food:beer,0.4864
+Soccer,5,song:competition,0.3375
+Soccer,6,music=Electronic or dance,0.3295
+Soccer,7,song:shakira,0.3031
+Soccer,8,feeling:excited,0.2789
+Soccer,9,song:flag,0.2666
+Soccer,10,song:dai,0.2249
+Soccer,11,where=Outdoor public space,0.2243
+Soccer,12,song:wavin,0.2118
