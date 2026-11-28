@@ -28,7 +28,19 @@ def make_split():
     print("\nRespondents per split:\n", split["split"].value_counts().to_string())
     print("\nClass counts in train:\n",
           df.loc[df["split"] == "train", "label"].value_counts().to_string())
+    return split
+
+
+def make_folds(split, n_folds=5):
+    ids = np.sort(split.loc[split["split"] != "test", "id"].values)
+    rng = np.random.default_rng(SEED)
+    ids = rng.permutation(ids)
+    folds = pd.DataFrame({"id": ids, "fold": np.arange(len(ids)) % n_folds})
+    folds.sort_values("id").to_csv("folds.csv", index=False)
+    print("\nSaved folds.csv")
+    print("Respondents per fold:", folds["fold"].value_counts().sort_index().to_dict())
+    return folds
 
 
 if __name__ == "__main__":
-    make_split()
+    make_folds(make_split())
