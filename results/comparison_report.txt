@@ -1,0 +1,22 @@
+             model  train_acc  val_acc  val_acc_std  val_macro_f1  seed_312  seed_313  mean_3_seeds  f1_Baseball  f1_Basketball  f1_Soccer  recall_Baseball  recall_Basketball  recall_Soccer  oof_joint_acc
+Softmax regression      0.940    0.897        0.023         0.897     0.901     0.901         0.900        0.900          0.912      0.879            0.911              0.927          0.854          0.967
+       Naive Bayes      0.934    0.907        0.006         0.907     0.911     0.916         0.911        0.891          0.922      0.908            0.947              0.890          0.882          0.963
+     Random forest      0.995    0.913        0.013         0.913     0.909     0.916         0.913        0.913          0.926      0.901            0.939              0.935          0.866          0.970
+   k-NN (baseline)      0.856    0.847        0.029         0.845     0.843     0.842         0.844        0.861          0.864      0.811            0.890              0.919          0.732          0.936
+
+Per-fold validation accuracy on the shared folds:
+   Softmax regression  Naive Bayes  Random forest  k-NN (baseline)
+0               0.907        0.907          0.913            0.827
+1               0.905        0.912          0.932            0.816
+2               0.925        0.912          0.905            0.891
+3               0.864        0.905          0.898            0.844
+4               0.884        0.898          0.918            0.857
+
+Paired differences (row minus column), mean over 5 folds [folds won]:
+  Naive Bayes - Softmax regression: +0.010 (std 0.020), Naive Bayes better on 3/5 folds
+  Naive Bayes - Random forest: -0.007 (std 0.014), Naive Bayes better on 2/5 folds
+  Random forest - Softmax regression: +0.016 (std 0.023), Random forest better on 4/5 folds
+
+[extra] average of Naive Bayes + Random forest: OOF acc 0.9119, macro-F1 0.9121, joint 0.9621
+
+[extra] average of Softmax regression + Naive Bayes + Random forest: OOF acc 0.9106, macro-F1 0.9106, joint 0.9661

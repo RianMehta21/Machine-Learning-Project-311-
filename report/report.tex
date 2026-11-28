@@ -1,0 +1,442 @@
+% =========================================================
+% CSC311 Final Project Report
+% Single column, 12pt, 8 pages max.
+% Template instructions are commented out; the guiding-question
+% appendices are kept only inside a comment environment at the end.
+% Every number below comes from a script in the repository:
+%   tune_softmax.py, tune_nb.py, tune_rf.py, tune_knn.py,
+%   compare_models.py, rf_joint_seeds.py, build_final.py,
+%   check_*.py, make_eda_figures.py, explore.py  (results/ folder)
+% =========================================================
+
+\documentclass[12pt]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath, amssymb}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{XCharter}
+\usepackage[xcharter]{newtxmath}
+\usepackage[scaled=0.96]{inconsolata}
+\usepackage{multirow}
+\usepackage{comment}
+
+%--------- Headers and footers ------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\setlength{\headheight}{14.49998pt}
+\fancyhf{}
+\fancyhead[L]{CSC311 Project Report}
+\fancyhead[R]{Chauhan, Mei, Sohal, Mehta}
+\fancyfoot[C]{\thepage}
+
+% ---------- Captions & Lists ----------
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+\setlist[itemize]{noitemsep, topsep=2pt}
+\setlist[enumerate]{noitemsep, topsep=2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\graphicspath{{../figures/}}
+\newcommand{\bestmodel}{random forest with one-sport-per-respondent assignment}
+\newcommand{\projacc}{\textbf{97\%}}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    {\Large {CSC311: Introduction to Machine Learning} \par}
+    \vspace{1cm}
+    {\Large {Project Report} \par}
+    \vspace{1cm}
+    {\large \textit{Waka Waka, Hot Dogs and Orange: Telling Sports Apart from Survey Answers} \par}
+    \vspace{3cm}
+    {\large Submitted by \par}
+    \vspace{0.5cm}
+    {\large Aadi Chauhan, Harry Mei, Prabeer Sohal, and Rian Mehta \par}
+    \vfill
+    {\large University of Toronto \\ Fall 2026 \par}
+\end{titlepage}
+\clearpage
+\setcounter{page}{1}
+
+% ================================================
+\section{Executive Summary}
+% ================================================
+% (Template instruction, commented out: at most 1/4 page; model families,
+%  best model and projected accuracy, and why it won.)
+We predict whether a survey response describes Soccer, Basketball or Baseball from about 600
+encoded features. We tuned three families, \textbf{softmax regression} (L2), \textbf{mixed
+Naive Bayes} and a \textbf{random forest}, plus a k-NN baseline, all on the same grouped 5-fold
+cross-validation (CV) repeated over three fold seeds. The random forest was best (CV accuracy
+91.3\%, macro-F1 0.913; Naive Bayes 90.7\%, softmax 89.7\%, k-NN 84.7\%). The strongest clues
+are thresholds on single features and their combinations (orange with indoor and winter; the
+word ``waka''), which trees capture with no scaling or linearity assumptions. Each respondent
+answered once per sport, so the final model gives a respondent's three rows three different
+sports (the most probable assignment), raising CV accuracy to 96.9\%. It scored 97.0\% on our
+held-out test rows, and we project \projacc{} test accuracy.
+
+% ================================================
+\section{Data Exploration}\label{sec:data-exploration}
+% ================================================
+% (Template instructions commented out; answers to the guiding questions follow.)
+
+\textbf{Splitting and class balance.} The data has 870 rows from 290 respondents. Every
+respondent answered exactly once per sport, so each id has three rows with three different
+labels. We dropped \texttt{id} as a feature, since it identifies a person rather than a sport.
+We shuffled the respondent ids with seed 311 and split them 70/15/15 into training (609 rows,
+203 respondents), validation (129, 43) and test (132, 44) sets. Splitting by respondent keeps
+a person's three rows together, so a model is always scored on people it has never seen. All
+exploration below uses the \textbf{training split only}. The 132 test rows were not read by
+any exploration, preprocessing, tuning or model-selection code. They were used once, after the
+final model was fixed (Section~\ref{sec:results}). The classes are perfectly balanced (203
+training rows each), so no re-weighting is needed and accuracy is meaningful.
+
+\textbf{Feature types and encoding.} Table~\ref{tab:features} lists the twelve inputs. Likert
+answers are ordinal (1~=~strongly disagree to 5~=~strongly agree): one column keeps the order
+and the feature count low, where one-hot would lose the order. Multi-select answers become one 0/1 column per option. Food, song and feeling are
+free text. We clean them by lowercasing, unifying spellings (``hot-dogs''$\to$``hot dog'',
+``coca-cola''$\to$``coke''), removing stopwords and stripping a plural ``s''. Each is then
+turned into TF-IDF vectors with a smoothed IDF, $\ln\frac{1+n}{1+\mathrm{df}}+1$, and
+L2-normalized rows~\cite{manning2008ir}. TF-IDF suits this data because a few distinctive words
+carry most of the signal (``waka'' appears in 50\% of Soccer rows), while words common to every
+sport (``beer'', ``excited'') are down-weighted. The vocabulary keeps words that appear in at
+least 2 training responses (150/180/240 words for food/song/feeling). Words never seen in
+training are ignored at prediction time. Numeric columns are standardized with the
+\emph{training} mean and standard deviation, which matters for k-NN distances and for
+gradient descent and the L2 penalty in softmax regression (binary and TF-IDF columns already lie
+in $[0,1]$). The result is 605 features (5 numeric, 30 binary, 570 TF-IDF) for 609 training
+rows.
+
+\begin{table}[h]
+\centering\small
+\caption{Inputs, raw type and encoding. Missing rates are on the training split, after
+mapping blanks and placeholders (``n/a'', ``none'', ``idk'', ``-'', ``no song'', \ldots) to one
+missing marker.}
+\label{tab:features}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Feature & Type & Encoding & Missing \\
+\midrule
+Ease (0--10) & numeric & clip to $[0,10]$, impute median, standardize & 1.1\% \\
+Strategy, injury, individual & Likert & ordinal 1--5, impute median, standardize & 1.1--1.3\% \\
+Where, seasons, music & multi-select & multi-hot (7 + 4 + 10 columns) & 1.1\% \\
+Colour & short text & cleaned, one-hot top 7 + ``other'' & 2.1\% \\
+Food, feeling & free text & TF-IDF (words in $\ge$2 responses) & 4.6, 1.5\% \\
+Song & free text & TF-IDF + \emph{song missing} flag & \textbf{16.9\%} \\
+Price & text number & parse, impute, clip, $\log(1+x)$, standardize & 3.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Distributions and predictive features.} Figure~\ref{fig:numeric} shows the numeric
+features by sport. Ease separates Baseball well. Its mean is 4.1, against 6.1 for Basketball
+and 6.2 for Soccer, a gap of about one within-class SD ($\approx$2). Injury risk (2.9 vs
+3.7) and individual brilliance (Soccer 3.0 vs 3.6--3.8) separate one sport from the other two.
+Strategy differs by only 0.4 with an SD near 0.9, so it is weak. These features are only weakly
+correlated with each other (largest $|r|=0.29$, strategy vs.\ injury), so none is redundant.
+The categorical answers are far more informative (Figure~\ref{fig:categorical}). Indoor
+facility (95\% of Basketball rows), Winter (58\%), hip-hop (83\%) and colour orange (51\%) point
+to Basketball. Blue (47\%), white and Country music point to Baseball. Green (44\%) and Latin
+music (44\%) point to Soccer. Summer is chosen by over 92\% of rows for every sport, so it is
+nearly constant and uninformative. In the text, the song ``Waka Waka'' (Shakira) marks Soccer, ``Take Me Out to the Ball Game'' (27\% of
+Baseball rows) and the food ``hot dog'' (44\%) and ``peanut'' mark Baseball, and ``wings'' and
+``nachos'' mark Basketball. Some evidence is single features crossing a threshold, or
+combinations of them (\emph{indoor} and \emph{winter}), which favours trees. The rest is many
+small additive word contributions, which favours linear models and Naive Bayes.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{eda_numeric.png}
+\caption{Numeric and Likert features by sport (training split; box = quartiles, line = median,
+diamond = mean). Ease separates Baseball; injury and individual brilliance each split one sport
+from the other two; price is right-skewed even after $\log(1+x)$.}
+\label{fig:numeric}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[c]{0.43\linewidth}
+\includegraphics[width=\linewidth]{eda_categorical.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.53\linewidth}
+\caption{Percentage of each sport's training rows choosing an option, for the 13 options whose
+rate differs most between sports. Several options are close to class-specific (orange, Winter
+and indoor for Basketball; green and Latin for Soccer; blue and Country for Baseball), while
+generic options such as Summer (not shown, $>$92\% for all) carry no signal.}
+\label{fig:categorical}
+\end{minipage}
+\end{figure}
+
+\textbf{Missing values, outliers and inconsistencies.} Most features are missing in about 1\% of
+rows (Table~\ref{tab:features}), and 7 training rows are completely blank. These look like
+skipped questions, so we impute numeric and Likert values with the training median, treat a missing
+multi-select as ``nothing chosen'', a missing colour as ``other'' and missing text as an empty
+document. Song is different. It is missing in 16.9\% of rows, and the rate depends on the label:
+Baseball 24.6\%, Basketball 19.7\%, Soccer 6.4\%. Respondents seem unable to name a song for some
+sports, so the missingness itself is a signal. We therefore added a \emph{song missing}
+indicator. Price was the messiest input (``\$1,000'', ``400cad'', ``50--100'', ``Zero''). We
+remove commas and symbols, take the midpoint of ranges and map words such as ``free'' or ``not
+willing'' to 0. Twenty-one answers (3.4\%, 9 of them blank) contain no usable number and are
+median-imputed (\$100). The parsed prices are extremely skewed: 11\% are exactly \$0, the median
+is \$100, the mean is \$254 and the maximum is \$10{,}000. We treat the extreme answers as
+genuine but exaggerated, not as errors, so we clip at the training 99th percentile (\$2{,}130)
+and apply $\log(1+x)$. This keeps the ordering while stopping a single answer from dominating
+distances or gradients. Ease is clipped to its valid 0--10 range. Colour was inconsistent too:
+about 150 distinct raw strings reduce to 123 after lowercasing and removing punctuation.
+Matching by word (``light blue''$\to$blue) lets the top seven colours cover 94\% of answers.
+\textbf{No leakage:} every learned preprocessing value (medians, clip value, means and SDs, top
+colours, vocabulary, IDF weights) is fitted only on the rows a model trains on. In CV this is
+refitted inside every fold.
+
+% ================================================
+\section{Methodology}\label{sec:methodology}
+% ================================================
+% (Template instructions commented out.)
+
+\textbf{Model families and why they suit the data.} With about 600 features for 609--738 rows,
+flexible models (neural networks, fine-tuned language models) would memorize the training set,
+so we compare three families that are strongly regularized or have few parameters per feature.
+\begin{itemize}[leftmargin=*]
+\item \textbf{Softmax regression (L2), our numpy code.} Much of the evidence is additive: each
+distinctive word or option pushes toward one sport. A linear model learns one weight per feature
+and class, and the L2 penalty prevents overfitting with about as many features as rows.
+\item \textbf{Mixed Naive Bayes, our numpy code.} It needs only counts and averages, so it is
+data-efficient with many weak signals. Each block gets a suitable likelihood, Gaussian for the 5
+numeric, Bernoulli for the 30 binary and multinomial for the TF-IDF
+features~\cite{mccallum1998nb}, summed with a class prior.
+\item \textbf{Random forest} (scikit-learn~\cite{pedregosa2011sklearn}; prediction re-implemented in
+numpy). Exploration showed thresholds and interactions between mixed-type features. Trees
+capture these without scaling and ignore useless columns like Summer, and averaging
+decorrelated trees on bootstrap samples~\cite{breiman2001rf} cuts a single tree's variance.
+\item \textbf{k-NN baseline} (scikit-learn, Euclidean, uniform vote): the simplest similarity
+rule, to measure what learning adds (the course's starter k-NN scored about 63\%).
+\end{itemize}
+
+\textbf{Training setup.} \emph{Softmax:} we minimize the mean cross-entropy plus
+$\frac{\lambda}{2}\lVert W\rVert^2$ (biases not penalized) with full-batch gradient descent
+from $W=0$. Training runs for at most 3{,}000 iterations and stops early when the cost improves
+by less than $10^{-6}$. The learning rate is the largest of $\{0.5, 0.1, 0.01\}$ whose cost
+decreases at every step: 0.5 everywhere except $\lambda=10$ (0.1); 0.01 had not converged after
+3{,}000 iterations. The gradient passes a finite-difference check ($<10^{-9}$), and at convergence
+we match scikit-learn's \texttt{LogisticRegression} with $C=1/(\lambda N)$ (costs equal to 7
+decimals, identical predictions). \emph{Naive Bayes:} closed form. Laplace pseudo-count $\alpha$ is added to
+the Bernoulli and multinomial counts, and a small variance floor ($10^{-9}\times$ the largest
+variance) is used for the Gaussians. \emph{Random forest:} Gini impurity, bootstrap samples,
+\texttt{random\_state}~=~311. Our numpy traversal of the exported trees reproduces
+scikit-learn's probabilities exactly (max.\ difference $2\times10^{-16}$). \emph{k-NN:} no
+training. All seeds are fixed at 311.
+
+\textbf{Validation.} The validation split alone has only 43 respondents, so we merged it with
+the training split (738 rows, 246 respondents) and used \textbf{grouped 5-fold CV}: each
+respondent's three rows are always in the same fold. Every model and every hyperparameter value
+uses the same fold file (\texttt{folds.csv}), so differences come from the models, not from the
+split. The feature pipeline is refitted on the four training folds each time, so the validation
+fold never influences preprocessing. To check that conclusions do not depend on one random
+split, we repeated every grid with two more fold seeds (312, 313), giving 15 folds per setting.
+\textbf{Selection rule (identical for all families):} the setting with the highest mean
+validation accuracy over all 15 folds.
+
+\textbf{Hyperparameter search.} Every family received a full grid search before any
+comparison (Table~\ref{tab:grid}). Grids are spaced logarithmically for scale parameters
+($\lambda$, $\alpha$) and span underfitting to overfitting. Our code extends a range
+automatically if the best value is at an edge. Figure~\ref{fig:tuning} shows training and
+validation accuracy against the main hyperparameter of each family.
+\begin{itemize}[leftmargin=*]
+\item \emph{Softmax:} small $\lambda$ overfits (98--99\% train, 89\% validation). At
+$\lambda=10^{-4}$ the iteration cap was reached, so early stopping was doing part of the
+regularizing. Large $\lambda$ underfits (both near 81--84\%). $\lambda=0.01$ is best and cuts
+the train/validation gap to 4 points.
+\item \emph{Naive Bayes:} accuracy is flat for $\alpha\in[0.1,1]$ and drops for heavy
+smoothing ($\alpha=10$: 88.8\%). $\alpha=0.3$ is best over the 15 folds and has the smallest
+fold-to-fold SD (0.006).
+\item \emph{Random forest:} validation accuracy rises with depth (4: 89.3\%, 8: 90.1\%, 16:
+90.9\%, unlimited: 91.3\%); 99.5\% training accuracy is expected for fully grown trees, and
+averaging controls the variance. $\sqrt{D}\approx25$ features per split beat $0.2D\approx120$
+(91.3\% vs.\ 90.4\%; more randomness, less correlated trees), 100--500 trees are within 0.2
+points, and leaves of 3 or 5 lose 0.8 points. Unlimited depth and leaf size 1 are range edges
+but also the most flexible settings possible, so the search cannot go further.
+\item \emph{k-NN:} $k=1$ overfits (99.5\% train, 79.3\% validation). Accuracy plateaus at
+83--85\% for $k\ge5$, and $k=19$ is best.
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\caption{Search grids (grid search, every combination) and the chosen values. Accuracy is the
+mean validation accuracy on the shared folds; the three-seed mean is over 15 folds.}
+\label{tab:grid}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Model & Hyperparameters searched & Chosen & CV acc. & 3 seeds \\
+\midrule
+Softmax & $\lambda\in\{10^{-4},10^{-3},\dots,10\}$ (6 values) & $\lambda=0.01$ & 0.897 & 0.900 \\
+Naive Bayes & $\alpha\in\{0.001,0.003,\dots,3,10\}$ (9 values) & $\alpha=0.3$ & 0.907 & 0.911 \\
+\multirow{2}{*}{Random forest} & trees $\{100,300,500\}$ $\times$ depth $\{4,8,16,\text{none}\}$ & 300, none, & \multirow{2}{*}{0.913} & \multirow{2}{*}{0.913} \\
+ & $\times$ features/split $\{\sqrt{D},0.2D\}$ $\times$ min.\ leaf $\{1,3,5\}$ (72) & $\sqrt{D}$, 1 & & \\
+k-NN & $k\in\{1,3,5,\dots,25\}$ (13 values) & $k=19$ & 0.847 & 0.844 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.49\linewidth]{softmax_lambda.png}\hfill
+\includegraphics[width=0.49\linewidth]{nb_alpha.png}\\[2pt]
+\includegraphics[width=0.49\linewidth]{rf_depth.png}\hfill
+\includegraphics[width=0.49\linewidth]{knn_k.png}
+\caption{Training (dashed) and validation (solid) accuracy against each family's main
+hyperparameter, mean $\pm$ SD over the 5 shared folds. Each curve moves from underfitting to
+overfitting, and the chosen value sits where validation accuracy peaks. For the forest, the
+other hyperparameters are held at their chosen values.}
+\label{fig:tuning}
+\end{figure}
+
+\textbf{Evaluation metrics.} The classes are balanced, so \textbf{accuracy} is meaningful and is
+our primary metric, matching how \texttt{pred.py} is graded. Accuracy can still hide a model
+that fails on one sport, so we also report \textbf{macro-F1}. It averages the per-class F1 (the
+harmonic mean of precision and recall) with equal weight per sport, so a weak class lowers it
+directly. We also report per-class \textbf{precision and recall} and a \textbf{confusion
+matrix} to see which sports are confused. Out-of-fold (OOF) results predict each of the 738
+rows once, by a model that never saw its respondent. A difference between models counts as real
+only relative to the fold-to-fold SD and the number of paired folds won.
+
+\textbf{Additional techniques.} (1)~\emph{Block ablation for Naive Bayes:} using only the
+numeric, binary or text block gives 57.1\%, 82.6\% and 77.1\% CV accuracy, and binary+text
+already gives 90.9\%: the categorical answers and text carry the signal. (2)~\emph{Soft-voting ensembles:} averaging
+the OOF probabilities of Naive Bayes and the forest (91.2\%), or of all three families (91.1\%),
+did not beat the forest alone (91.3\%), so we kept the single model. (3)~\emph{Joint
+assignment:} each respondent's three rows always cover the three sports. For an id with
+exactly three rows, \texttt{pred.py} therefore chooses the assignment of three distinct sports
+with the highest total log-probability (the best of $3!=6$ permutations). Rows of any other
+id, or a file without ids, keep the ordinary prediction. This uses only the structure of the
+survey, not any label. It works because errors are low-confidence (mean top probability 0.50
+on wrong rows vs.\ 0.75 on correct ones), so a confident sibling row corrects an uncertain one.
+It was evaluated with the same CV (Table~\ref{tab:results}).
+
+% ===========================================
+\section{Results}\label{sec:results}
+% ===========================================
+% (Template instructions commented out.)
+
+\begin{table}[h]
+\centering\small
+\caption{Tuned models on the same grouped 5-fold CV (738 rows). Val.\ acc.\ is mean $\pm$ SD
+over folds; per-class F1, Soccer recall and joint accuracy (one sport per respondent) use the
+OOF predictions. Training accuracies are in Figure~\ref{fig:tuning}.}
+\label{tab:results}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & Val.\ acc. & Macro-F1 & F1 Base. & F1 Bask. & F1 Socc. & Rec.\ Socc. & Joint acc. \\
+\midrule
+Softmax ($\lambda=0.01$) & 0.897 $\pm$ 0.023 & 0.897 & 0.900 & 0.912 & 0.879 & 0.854 & 0.967 \\
+Naive Bayes ($\alpha=0.3$) & 0.907 $\pm$ 0.006 & 0.907 & 0.891 & 0.922 & \textbf{0.908} & \textbf{0.882} & 0.963 \\
+\textbf{Random forest} & \textbf{0.913} $\pm$ 0.013 & \textbf{0.913} & \textbf{0.913} & \textbf{0.926} & 0.901 & 0.866 & \textbf{0.970} \\
+k-NN ($k=19$) & 0.847 $\pm$ 0.029 & 0.845 & 0.861 & 0.864 & 0.811 & 0.732 & 0.936 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Comparison and final choice.} All three families clearly beat the tuned k-NN baseline.
+k-NN weights every feature equally, so the 5 numeric columns make up 44\% of the average
+distance and the hundreds of word columns, which hold the strongest clues, only 20\%. The three
+main families are close. The random forest has the best accuracy and macro-F1, both on the
+shared folds and averaged over three fold seeds (91.3\%), and it beats softmax on 4 of 5 paired
+folds. Naive Bayes is within one SD and is the most stable. Our pre-set rule picks the
+\textbf{random forest}, which is also best with joint assignment (97.0\% OOF). This is the model
+in \texttt{pred.py}, retrained on all 738 rows. Its most important features match the
+exploration: ``waka'', indoor, orange, green, Winter, Latin, hip-hop, ease and blue.
+
+\begin{table}[h]
+\centering\small
+\caption{Confusion matrices of the final random forest (rows = true, columns = predicted).
+Left: OOF predictions without joint assignment (738 rows). Right: the one-time evaluation of
+\texttt{pred.py} on the 132 held-out test rows.}
+\label{tab:confusion}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+CV, row by row & Base. & Bask. & Socc. \\
+\midrule
+Baseball & \textbf{231} & 6 & 9 \\
+Basketball & 11 & \textbf{230} & 5 \\
+Soccer & 18 & 15 & \textbf{213} \\
+\bottomrule
+\end{tabular}\qquad
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Test, \texttt{pred.py} & Base. & Bask. & Socc. \\
+\midrule
+Baseball & \textbf{43} & 0 & 1 \\
+Basketball & 0 & \textbf{43} & 1 \\
+Soccer & 1 & 1 & \textbf{42} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Errors and weaknesses.} Soccer has the lowest recall for every family. The forest calls
+33 of 246 Soccer rows Baseball or Basketball (Table~\ref{tab:confusion}). Reading them shows why:
+they lack Soccer's clues and give generic songs (``Wonderwall'', ``Viva la Vida''), food (``chips,
+beer'') and ``no particular'' music. A missing song nearly triples the error rate (23.5\% vs.\
+8.3\%). Four of the 7 blank rows are wrong, and a Chinese answer is invisible to our English
+tokenizer. Joint assignment fixes most of these, because the respondent's other rows are
+usually confident.
+
+\textbf{Projected test accuracy: 97\%.} We fixed the model first, then evaluated it once on the
+held-out rows: \texttt{pred.py} scored \textbf{97.0\%} (128/132, macro-F1 0.970), or 90.9\%
+without joint assignment. This agrees with CV: 96.9\% $\pm$ 1.2\% over 15 folds (range
+95.2--98.7\%) with joint assignment, and 91.3\% without. The final model trains on 25\% more data
+than each CV model, while our test split is small (one error = 0.8 points), so we project
+\textbf{97\%}. This assumes that, like the released data, the hidden test file gives each
+respondent's three answers with their id. Otherwise \texttt{pred.py} falls back to row-by-row
+predictions (CV accuracy 91\%).
+
+% ================================================
+\section{Contributions and Learning}
+% ================================================
+\begin{itemize}[leftmargin=*]
+\item \textbf{Aadi Chauhan:} Built the shared CV framework (grouped folds, refitting the
+pipeline per fold, common metrics), implemented and verified softmax regression and the k-NN
+baseline, and wrote \texttt{pred.py} with the final test evaluation. Most important lesson:
+tune every family on identical folds before comparing; one lucky fold seed can change which
+model ``wins''.
+\item \textbf{Rian Mehta:} Wrote the respondent-grouped split, the data exploration and the
+shared feature pipeline (\texttt{features.py}), and tuned the random forest, including the numpy
+export of its trees. Most important lesson: preprocessing must be fitted inside each fold, or
+validation scores are quietly optimistic.
+\item \textbf{Prabeer Sohal:} Refined the data split and implemented the mixed Naive Bayes model
+in numpy, with Gaussian, Bernoulli and multinomial blocks. Most important lesson: matching the
+likelihood to each feature type matters more than the smoothing value.
+\item \textbf{Harry Mei:} Set up the group repository and wrote and edited this report from the
+team's results. Most important lesson: a clear selection rule and honest error analysis make the
+results far easier to explain and trust.
+\end{itemize}
+
+% ==================================================
+\section{References}
+% ==================================================
+\renewcommand{\refname}{\vspace{-2.2em}}
+{\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+% Template appendices (guiding questions) are commented out for submission.
+\begin{comment}
+\appendix
+\section{Guiding Questions for Data Exploration}
+\section{Guiding Questions for Methodology}
+\end{comment}
+
+\end{document}

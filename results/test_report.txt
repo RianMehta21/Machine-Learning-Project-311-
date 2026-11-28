@@ -1,0 +1,30 @@
+final training rows 738 (246 respondents), held-out test rows 132 (44 respondents)
+final model: ['rf'], joint assignment: True
+[check] pred.py vs training code, max prob diff on 738 rows: 2.2e-16; same argmax: True
+[check] fresh process, 60 rows without label column -> n, labels, seconds: 60 ['Baseball', 'Basketball', 'Soccer'] 0.26
+[check] forbidden libraries imported by pred.py: []
+[check] pred.py + pred_params.npz size: 0.97 MB (limit 10 MB)
+
+== ONE-TIME TEST EVALUATION (132 held-out rows, 44 respondents) ==
+pred.py output (joint assignment): accuracy 0.9697, macro-F1 0.9697
+row-by-row argmax (no joint):      accuracy 0.9091, macro-F1 0.9089
+
+pred.py output confusion matrix:
+                 pred Baseball  pred Basketball  pred Soccer
+true Baseball               43                0            1
+true Basketball              0               43            1
+true Soccer                  1                1           42
+            precision  recall     f1
+Baseball        0.977   0.977  0.977
+Basketball      0.977   0.977  0.977
+Soccer          0.955   0.955  0.955
+
+row-by-row confusion matrix:
+                 pred Baseball  pred Basketball  pred Soccer
+true Baseball               41                1            2
+true Basketball              2               41            1
+true Soccer                  3                3           38
+            precision  recall     f1
+Baseball        0.891   0.932  0.911
+Basketball      0.911   0.932  0.921
+Soccer          0.927   0.864  0.894

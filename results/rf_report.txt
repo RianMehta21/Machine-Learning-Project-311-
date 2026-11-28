@@ -1,0 +1,43 @@
+Train + val rows: 738 (test rows used: 0); 72 settings
+seed 311: best {"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 300} val acc 0.9133
+seed 312: best {"max_depth": 16, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 500} val acc 0.9119
+seed 313: best {"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 300} val acc 0.9161
+
+Top 10 on shared folds:
+ max_depth max_features  min_samples_leaf  n_estimators  train_acc  val_acc  val_acc_std  val_macro_f1  val_macro_f1_std  train_acc_std
+       NaN         sqrt                 1           300     0.9946   0.9133       0.0131        0.9130            0.0132         0.0022
+       NaN         sqrt                 1           100     0.9946   0.9120       0.0212        0.9118            0.0216         0.0022
+       NaN         sqrt                 1           500     0.9946   0.9119       0.0197        0.9116            0.0199         0.0022
+       NaN         sqrt                 3           500     0.9465   0.9119       0.0217        0.9115            0.0219         0.0073
+   16.0000         sqrt                 3           500     0.9451   0.9106       0.0212        0.9102            0.0215         0.0060
+   16.0000         sqrt                 1           300     0.9936   0.9092       0.0203        0.9088            0.0204         0.0022
+   16.0000         sqrt                 1           500     0.9936   0.9078       0.0239        0.9075            0.0242         0.0022
+    8.0000         sqrt                 1           500     0.9614   0.9078       0.0239        0.9073            0.0242         0.0039
+    8.0000         sqrt                 1           100     0.9553   0.9065       0.0178        0.9062            0.0182         0.0069
+   16.0000       0.2000                 1           300     0.9946   0.9064       0.0280        0.9062            0.0285         0.0022
+
+Top 5 averaged over 3 fold seeds:
+settings
+{"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 300}    0.9128
+{"max_depth": 16, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 500}      0.9119
+{"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 500}    0.9111
+{"max_depth": 16, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 300}      0.9101
+{"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 100}    0.9097
+chosen (best over 3 fold seeds x 5 folds): {"max_depth": null, "max_features": "sqrt", "min_samples_leaf": 1, "n_estimators": 300}
+
+Varying one hyperparameter at a time from the chosen setting (shared folds):
+  n_estimators: 300->0.913, 100->0.912, 500->0.912
+  max_depth: None->0.913, 16->0.909, 8->0.901, 4->0.893
+  max_features: sqrt->0.913, 0.2->0.904
+  min_samples_leaf: 1->0.913, 3->0.905, 5->0.905
+
+OOF accuracy 0.9133, macro-F1 0.9131
+                 pred Baseball  pred Basketball  pred Soccer
+true Baseball              231                6            9
+true Basketball             11              230            5
+true Soccer                 18               15          213
+            precision  recall     f1
+Baseball        0.888   0.939  0.913
+Basketball      0.916   0.935  0.926
+Soccer          0.938   0.866  0.901
+joint assignment OOF accuracy 0.9702

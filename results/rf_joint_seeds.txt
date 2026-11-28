@@ -1,0 +1,5 @@
+seed 311: plain 0.9133, joint 0.9702
+seed 312: plain 0.9092, joint 0.9688
+seed 313: plain 0.9160, joint 0.9688
+plain: 15 folds mean 0.9128, std 0.0151, min 0.891, max 0.939
+joint: 15 folds mean 0.9693, std 0.0116, min 0.952, max 0.987
