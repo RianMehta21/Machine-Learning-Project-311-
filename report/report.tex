@@ -110,7 +110,7 @@ and the feature count low, where one-hot would lose the order. Multi-select answ
 free text. We clean them by lowercasing, unifying spellings (``hot-dogs''$\to$``hot dog'',
 ``coca-cola''$\to$``coke''), removing stopwords and stripping a plural ``s''. Each is then
 turned into TF-IDF vectors with a smoothed IDF, $\ln\frac{1+n}{1+\mathrm{df}}+1$, and
-L2-normalized rows~\cite{manning2008ir}. TF-IDF suits this data because a few distinctive words
+L2-normalized rows. TF-IDF suits this data because a few distinctive words
 carry most of the signal (``waka'' appears in 50\% of Soccer rows), while words common to every
 sport (``beer'', ``excited'') are down-weighted. The vocabulary keeps words that appear in at
 least 2 training responses (150/180/240 words for food/song/feeling). Words never seen in
@@ -217,11 +217,11 @@ and class, and the L2 penalty prevents overfitting with about as many features a
 \item \textbf{Mixed Naive Bayes, our numpy code.} It needs only counts and averages, so it is
 data-efficient with many weak signals. Each block gets a suitable likelihood, Gaussian for the 5
 numeric, Bernoulli for the 30 binary and multinomial for the TF-IDF
-features~\cite{mccallum1998nb}, summed with a class prior.
-\item \textbf{Random forest} (scikit-learn~\cite{pedregosa2011sklearn}; prediction re-implemented in
+features, summed with a class prior.
+\item \textbf{Random forest} (scikit-learn; prediction re-implemented in
 numpy). Exploration showed thresholds and interactions between mixed-type features. Trees
 capture these without scaling and ignore useless columns like Summer, and averaging
-decorrelated trees on bootstrap samples~\cite{breiman2001rf} cuts a single tree's variance.
+decorrelated trees on bootstrap samples cuts a single tree's variance.
 \item \textbf{k-NN baseline} (scikit-learn, Euclidean, uniform vote): the simplest similarity
 rule, to measure what learning adds (the course's starter k-NN scored about 63\%).
 \end{itemize}
@@ -424,15 +424,6 @@ likelihood to each feature type matters more than the smoothing value.
 team's results. Most important lesson: a clear selection rule and honest error analysis make the
 results far easier to explain and trust.
 \end{itemize}
-
-% ==================================================
-\section{References}
-% ==================================================
-\renewcommand{\refname}{\vspace{-2.2em}}
-{\small
-\bibliographystyle{plain}
-\bibliography{references}
-}
 
 % Template appendices (guiding questions) are commented out for submission.
 \begin{comment}
