@@ -63,6 +63,8 @@
     \vspace{3cm}
     {\large Submitted by \par}
     \vspace{0.5cm}
+    {\large Group 64489 \par}
+    \vspace{0.5cm}
     {\large Aadi Chauhan, Harry Mei, Prabeer Sohal, and Rian Mehta \par}
     \vfill
     {\large University of Toronto \\ Fall 2026 \par}
@@ -188,13 +190,13 @@ Baseball 24.6\%, Basketball 19.7\%, Soccer 6.4\%. Respondents seem unable to nam
 sports, so the missingness itself is a signal. We therefore added a \emph{song missing}
 indicator. Price was the messiest input (``\$1,000'', ``400cad'', ``50--100'', ``Zero''). We
 remove commas and symbols, take the midpoint of ranges and map words such as ``free'' or ``not
-willing'' to 0. Twenty-one answers (3.4\%, 9 of them blank) contain no usable number and are
+willing'' to 0. Twenty-one answers (3.4\%, 7 of them blank) contain no usable number and are
 median-imputed (\$100). The parsed prices are extremely skewed: 11\% are exactly \$0, the median
-is \$100, the mean is \$254 and the maximum is \$10{,}000. We treat the extreme answers as
+is \$100, the mean is \$253 and the maximum is \$10{,}000. We treat the extreme answers as
 genuine but exaggerated, not as errors, so we clip at the training 99th percentile (\$2{,}130)
 and apply $\log(1+x)$. This keeps the ordering while stopping a single answer from dominating
 distances or gradients. Ease is clipped to its valid 0--10 range. Colour was inconsistent too:
-about 150 distinct raw strings reduce to 123 after lowercasing and removing punctuation.
+161 distinct raw strings reduce to 123 after lowercasing and removing punctuation.
 Matching by word (``light blue''$\to$blue) lets the top seven colours cover 94\% of answers.
 \textbf{No leakage:} every learned preprocessing value (medians, clip value, means and SDs, top
 colours, vocabulary, IDF weights) is fitted only on the rows a model trains on. In CV this is
@@ -388,8 +390,8 @@ Soccer & 1 & 1 & \textbf{42} \\
 \textbf{Errors and weaknesses.} Soccer has the lowest recall for every family. The forest calls
 33 of 246 Soccer rows Baseball or Basketball (Table~\ref{tab:confusion}). Reading them shows why:
 they lack Soccer's clues and give generic songs (``Wonderwall'', ``Viva la Vida''), food (``chips,
-beer'') and ``no particular'' music. A missing song nearly triples the error rate (23.5\% vs.\
-8.3\%). Four of the 7 blank rows are wrong, and a Chinese answer is invisible to our English
+beer'') and ``no particular'' music. A missing song nearly triples the error rate (19.8\% vs.\
+6.5\%). Four of the 7 blank rows are wrong, and a Chinese answer is invisible to our English
 tokenizer. Joint assignment fixes most of these, because the respondent's other rows are
 usually confident.
 
